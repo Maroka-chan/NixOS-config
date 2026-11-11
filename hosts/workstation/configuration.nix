@@ -62,6 +62,10 @@ in {
     tailscale = {
       enable = true;
       openFirewall = true;
+      # Use the tailnet's subnet routes, e.g. to the GCP DNS server that
+      # its split DNS sends storage.googleapis.com and others to.
+      extraSetFlags = ["--accept-routes"];
+      useRoutingFeatures = "client";
     };
     printing.enable = false;
     avahi = {
