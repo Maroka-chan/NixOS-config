@@ -198,11 +198,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791291951,
-        "narHash": "sha256-siIEtVviWStBxz++NqMK/vdmbnpvgWypEKktVUynWrk=",
+        "lastModified": 1794561206,
+        "narHash": "sha256-rERsiHu6gxqsAOUKwVy47STTXvjICyDCiEDaErm5HnQ=",
         "owner": "Maroka-chan",
         "repo": "nvim-config",
-        "rev": "a3a44ec01aea6fe6aa5c3486204aa79e80e1a23d",
+        "rev": "b95a30db05c7f4e23a65e621e66c4e6c2a5b2165",
         "type": "github"
       },
       "original": {
