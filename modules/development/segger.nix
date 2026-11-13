@@ -14,13 +14,39 @@
     config.allowUnfree = true;
     config.segger-jlink.acceptLicense = true;
   };
+
+  # FIXME: curl 8.23.0 rejects the resume flag that the fetchurl builder
+  # always adds when the request also sends POST data, which segger-jlink
+  # needs to accept the licence (https://github.com/NixOS/nixpkgs/issues/580434).
+  # Fetch without resume. Name and hash match fetchurl, so the store path is
+  # unchanged. Remove when the issue is fixed.
+  segger-jlink-headless = unstable-pkgs.segger-jlink-headless.override {
+    fetchurl = {
+      url,
+      hash,
+      curlOpts ? "",
+    }:
+      unstable-pkgs.stdenvNoCC.mkDerivation {
+        name = baseNameOf url;
+        nativeBuildInputs = [unstable-pkgs.curl];
+        SSL_CERT_FILE = "${unstable-pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+        impureEnvVars = lib.fetchers.proxyImpureEnvVars;
+        outputHashMode = "flat";
+        outputHash = hash;
+        buildCommand = ''
+          curl --fail --location --retry 3 ${curlOpts} \
+            --output "$out" ${lib.escapeShellArg url}
+        '';
+      };
+  };
+  # END OF FIX
 in {
   options.configured.development."${module_name}" = {
     enable = mkEnableOption "Enable Segger J-Link tools and probe udev rules";
   };
 
   config = mkIf cfg.enable {
-    environment.systemPackages = with unstable-pkgs; [
+    environment.systemPackages = [
       segger-jlink-headless
     ];
 
