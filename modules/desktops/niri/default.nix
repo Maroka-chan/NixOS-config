@@ -122,8 +122,12 @@ in {
         XDG_CURRENT_DESKTOP = "niri";
         XDG_SESSION_DESKTOP = "niri";
       };
-    }
 
+      nix.settings = {
+        extra-substituters = ["https://noctalia.cachix.org"];
+        extra-trusted-public-keys = ["noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="];
+      };
+    }
     (mkIf config.impermanence.enable {
       environment.persistence."/persist" = {
         directories = [
