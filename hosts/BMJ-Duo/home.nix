@@ -1,10 +1,11 @@
 {
+  inputs,
   pkgs,
-  lib,
   username,
   ...
 }: let
   homeDirectory = "/home/${username}";
+  unstable-pkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in {
   home = {inherit username homeDirectory;};
 
@@ -31,6 +32,7 @@ in {
 
     # Machine Learning
     ollama-rocm # LLM Runner
+    unstable-pkgs.opencode # LLM Harness
 
     # Media Players
     jellyfin-desktop
