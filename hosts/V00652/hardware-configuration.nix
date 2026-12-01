@@ -4,7 +4,8 @@
   pkgs,
   ...
 }: let
-  kernelPackages = pkgs.linuxKernel.packages.linux_xanmod_latest;
+  kernelPackages = pkgs.linuxPackages;
+
 in {
   boot.initrd.availableKernelModules = [
     "nvme"
