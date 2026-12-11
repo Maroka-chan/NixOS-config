@@ -74,6 +74,9 @@ in
         material-design-icons # Icons
       ];
 
+      # Required for pinentry-gnome3 to show prompts outside GNOME
+      services.dbus.packages = [ pkgs.gcr_3 ];
+
       # NOTE: mkIf bluetooth?
       # Bluetooth
       hardware.bluetooth.enable = true;

@@ -86,7 +86,7 @@ in
       services.gpg-agent = {
         enable = true;
         enableZshIntegration = true;
-        pinentry.package = pkgs.pinentry-gtk2;
+        pinentry.package = pkgs.pinentry-gnome3;
         extraConfig = ''
           allow-preset-passphrase
         '';
@@ -105,6 +105,7 @@ in
       };
 
       home.pointerCursor = {
+        enable = true;
         gtk.enable = true;
         x11.enable = true;
         package = pkgs.bibata-cursors;

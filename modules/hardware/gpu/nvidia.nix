@@ -15,7 +15,12 @@
   nixpkgs.overlays = [
     (final: prev: {
       firefox-unwrapped = prev.firefox-unwrapped.override {
-        onnxruntime = prev.onnxruntime.override {cudaSupport = false;};
+        onnxruntime = prev.onnxruntime.override {
+          cudaSupport = false;
+          openvino = prev.openvino.override {
+            opencv = prev.opencv.override {enableCuda = false;};
+          };
+        };
       };
     })
   ];
