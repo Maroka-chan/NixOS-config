@@ -87,9 +87,6 @@
     mikuboot.url = "gitlab:evysgarden/mikuboot";
     mikuboot.inputs.nixpkgs.follows = "nixpkgs";
 
-    umu.url = "github:Open-Wine-Components/umu-launcher?dir=packaging\/nix&submodules=1";
-    umu.inputs.nixpkgs.follows = "nixpkgs";
-
     vpn-confinement.url = "github:Maroka-chan/VPN-Confinement";
 
     yuttari.url = "git+ssh://git@github.com/Maroka-chan/yuttari-rs";

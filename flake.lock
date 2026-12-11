@@ -440,7 +440,6 @@
         "noctalia-plugins": "noctalia-plugins",
         "nur": "nur",
         "transmission_4_5": "transmission_4_5",
-        "umu": "umu",
         "vpn-confinement": "vpn-confinement",
         "yuttari": "yuttari"
       }
@@ -522,28 +521,6 @@
         "owner": "NixOS",
         "repo": "nixpkgs",
         "rev": "0c19708cf035f50d28eb4b2b8e7a79d4dc52f6bb",
-        "type": "github"
-      }
-    },
-    "umu": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "dir": "packaging/nix",
-        "lastModified": 1785962636,
-        "narHash": "sha256-QwgKUCCDiZC7DCwW+Ir5UED0LG3dv/Q+4ACZa89Uw9w=",
-        "owner": "Open-Wine-Components",
-        "repo": "umu-launcher",
-        "rev": "e2b203a1fdd2af9f35166f5713cb3f85d72587e2",
-        "type": "github"
-      },
-      "original": {
-        "dir": "packaging/nix",
-        "owner": "Open-Wine-Components",
-        "repo": "umu-launcher",
         "type": "github"
       }
     },
