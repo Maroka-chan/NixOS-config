@@ -6,8 +6,8 @@
 }: {
   boot.initrd.availableKernelModules = ["nvme" "xhci_pci" "thunderbolt" "usb_storage" "usbhid" "sd_mod" "sdhci_pci"];
   boot.initrd.kernelModules = [];
-  boot.kernelModules = ["kvm-amd"];
-  boot.extraModulePackages = [];
+  boot.kernelModules = ["kvm-amd" "i2c-dev" "ddcci_backlight"];
+  boot.extraModulePackages = [config.boot.kernelPackages.ddcci-driver];
   boot.kernelPackages = pkgs.linuxPackages;
 
   # Enables DHCP on each ethernet and wireless interface. In case of scripted networking

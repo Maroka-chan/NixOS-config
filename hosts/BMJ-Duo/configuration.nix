@@ -26,6 +26,10 @@
 
   nix.settings.trusted-users = ["${username}"];
 
+  environment.systemPackages = with pkgs; [
+    ddcutil
+  ];
+
   # Home Manager
   home-manager.users.${username} = {
     imports = [
@@ -118,6 +122,9 @@
   };
 
   services.udev.extraRules = ''
+    # Expose the second screen (DP-3) as a backlight device, ddcci is not auto-detected since Linux 6.8
+    ACTION=="add", SUBSYSTEM=="i2c", KERNEL=="i2c-[0-9]*", KERNELS=="card[0-9]*-DP-3", ATTR{new_device}="ddcci 0x37"
+
     # Jetson
     SUBSYSTEM=="usb", ATTR{idVendor}=="0955", ATTR{idProduct}=="7c18", MODE="0666"
   '';
