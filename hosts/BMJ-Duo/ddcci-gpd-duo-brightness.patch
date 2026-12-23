@@ -1,0 +1,92 @@
+diff --git a/ddcci-backlight/ddcci-backlight.c b/ddcci-backlight/ddcci-backlight.c
+index 99b8027..d87e81d 100644
+--- a/ddcci-backlight/ddcci-backlight.c
++++ b/ddcci-backlight/ddcci-backlight.c
+@@ -13,6 +13,8 @@
+ 
+ #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
+ #include <linux/backlight.h>
++#include <linux/dmi.h>
++#include <linux/i2c.h>
+ #include <linux/module.h>
+ #include <linux/fb.h>
+ #include <linux/sysfs.h>
+@@ -36,6 +38,7 @@ struct ddcci_monitor_drv_data {
+ 	struct backlight_device *bl_dev;
+ 	struct device *fb_dev;
+ 	unsigned char used_vcp;
++	unsigned short limit;
+ };
+ 
+ static int ddcci_monitor_writectrl(struct ddcci_device *device,
+@@ -134,8 +137,9 @@ static int ddcci_backlight_get_brightness(struct backlight_device *bl)
+ 	if (ret < 0)
+ 		return ret;
+ 
++	value = min(value, drv_data->limit);
+ 	bl->props.brightness = value;
+-	bl->props.max_brightness = maxval;
++	bl->props.max_brightness = min(maxval, drv_data->limit);
+ 	ret = value;
+ 
+ 	return ret;
+@@ -286,6 +290,38 @@ static int ddcci_backlight_remove_symlink(struct ddcci_device *ddcci_dev)
+ 	return 0;
+ }
+ 
++/*
++ * The second screen of the GPD Duo reports a maximum of 100, but is already at
++ * full brightness at 39.
++ */
++#define GPD_DUO_MAX_BRIGHTNESS	39
++
++static bool ddcci_monitor_is_gpd_duo(struct ddcci_device *device)
++{
++	/* EDID header, followed by manufacturer SGT and product 0xbc32 */
++	static const u8 expected[] = {
++		0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00,
++		0x4c, 0xf4, 0x32, 0xbc,
++	};
++	u8 offset = 0;
++	u8 edid[sizeof(expected)];
++	struct i2c_msg msgs[] = {
++		{ .addr = 0x50, .len = 1, .buf = &offset },
++		{ .addr = 0x50, .flags = I2C_M_RD, .len = sizeof(edid), .buf = edid },
++	};
++
++	if (!dmi_match(DMI_SYS_VENDOR, "GPD") ||
++	    !dmi_match(DMI_PRODUCT_NAME, "G1622-01"))
++		return false;
++
++	if (i2c_transfer(device->i2c_client->adapter, msgs, ARRAY_SIZE(msgs)) != ARRAY_SIZE(msgs)) {
++		dev_warn(&device->dev, "failed to read EDID, not limiting brightness\n");
++		return false;
++	}
++
++	return memcmp(edid, expected, sizeof(expected)) == 0;
++}
++
+ static int ddcci_monitor_probe(struct ddcci_device *dev,
+ 			       const struct ddcci_device_id *id)
+ {
+@@ -362,11 +398,18 @@ static int ddcci_monitor_probe(struct ddcci_device *dev,
+ 	if (!drv_data->used_vcp)
+ 		goto err_free;
+ 
++	drv_data->limit = USHRT_MAX;
++	if (ddcci_monitor_is_gpd_duo(dev)) {
++		drv_data->limit = GPD_DUO_MAX_BRIGHTNESS;
++		dev_info(&dev->dev, "GPD Duo second screen, limiting brightness to %u\n",
++			 drv_data->limit);
++	}
++
+ 	/* Create brightness device */
+ 	memset(&props, 0, sizeof(props));
+ 	props.type = BACKLIGHT_RAW;
+-	props.max_brightness = max_brightness;
+-	props.brightness = brightness;
++	props.max_brightness = min(max_brightness, drv_data->limit);
++	props.brightness = min(brightness, drv_data->limit);
+ 	bl = devm_backlight_device_register(&dev->dev, dev_name(&dev->dev),
+ 					    &dev->dev, drv_data,
+ 					    &ddcci_backlight_ops, &props);
