@@ -1,5 +1,5 @@
 diff --git a/ddcci-backlight/ddcci-backlight.c b/ddcci-backlight/ddcci-backlight.c
-index 99b8027..d87e81d 100644
+index 99b8027..1f99036 100644
 --- a/ddcci-backlight/ddcci-backlight.c
 +++ b/ddcci-backlight/ddcci-backlight.c
 @@ -13,6 +13,8 @@
@@ -11,34 +11,38 @@ index 99b8027..d87e81d 100644
  #include <linux/module.h>
  #include <linux/fb.h>
  #include <linux/sysfs.h>
-@@ -36,6 +38,7 @@ struct ddcci_monitor_drv_data {
+@@ -36,8 +38,61 @@ struct ddcci_monitor_drv_data {
  	struct backlight_device *bl_dev;
  	struct device *fb_dev;
  	unsigned char used_vcp;
-+	unsigned short limit;
++	bool gpd_duo;
  };
- 
- static int ddcci_monitor_writectrl(struct ddcci_device *device,
-@@ -134,8 +137,9 @@ static int ddcci_backlight_get_brightness(struct backlight_device *bl)
- 	if (ret < 0)
- 		return ret;
- 
-+	value = min(value, drv_data->limit);
- 	bl->props.brightness = value;
--	bl->props.max_brightness = maxval;
-+	bl->props.max_brightness = min(maxval, drv_data->limit);
- 	ret = value;
- 
- 	return ret;
-@@ -286,6 +290,38 @@ static int ddcci_backlight_remove_symlink(struct ddcci_device *ddcci_dev)
- 	return 0;
- }
  
 +/*
 + * The second screen of the GPD Duo reports a maximum of 100, but is already at
-+ * full brightness at 39.
++ * full brightness at 30. Below that its light output is linear, while the main
++ * screen follows a curve.
++ *
++ * This maps percentages to the values that match the main screen's curve,
++ * scaled to the lower maximum of the second screen. Each entry is the lowest
++ * percentage at which its index is used as the value. Based on measurements and
++ * on comparing both screens by eye.
 + */
-+#define GPD_DUO_MAX_BRIGHTNESS	39
++static const u8 gpd_duo_curve[] = {
++	0, 14, 19, 27, 33, 36, 40, 43, 45, 48, 51,
++	54, 58, 61, 63, 65, 68, 71, 73, 76, 78, 80,
++	82, 84, 87, 89, 91, 93, 95, 98, 100,
++};
++#define GPD_DUO_MAX_VALUE	(ARRAY_SIZE(gpd_duo_curve) - 1)
++
++static unsigned short gpd_duo_percent_to_value(int percent)
++{
++	unsigned short value = GPD_DUO_MAX_VALUE;
++
++	while (value > 0 && percent < gpd_duo_curve[value])
++		value--;
++	return value;
++}
 +
 +static bool ddcci_monitor_is_gpd_duo(struct ddcci_device *device)
 +{
@@ -59,34 +63,54 @@ index 99b8027..d87e81d 100644
 +		return false;
 +
 +	if (i2c_transfer(device->i2c_client->adapter, msgs, ARRAY_SIZE(msgs)) != ARRAY_SIZE(msgs)) {
-+		dev_warn(&device->dev, "failed to read EDID, not limiting brightness\n");
++		dev_warn(&device->dev, "failed to read EDID, not adjusting brightness\n");
 +		return false;
 +	}
 +
 +	return memcmp(edid, expected, sizeof(expected)) == 0;
 +}
 +
- static int ddcci_monitor_probe(struct ddcci_device *dev,
- 			       const struct ddcci_device_id *id)
+ static int ddcci_monitor_writectrl(struct ddcci_device *device,
+ 				   unsigned char ctrl, unsigned short value)
  {
-@@ -362,11 +398,18 @@ static int ddcci_monitor_probe(struct ddcci_device *dev,
+@@ -116,6 +171,9 @@ static int ddcci_backlight_update_status(struct backlight_device *bl)
+ 	    bl->props.state & BL_CORE_FBBLANK)
+ 		brightness = 0;
+ 
++	if (drv_data->gpd_duo)
++		brightness = gpd_duo_percent_to_value(brightness);
++
+ 	ret = ddcci_monitor_writectrl(drv_data->device, drv_data->used_vcp,
+ 				      brightness);
+ 	if (ret > 0)
+@@ -134,6 +192,16 @@ static int ddcci_backlight_get_brightness(struct backlight_device *bl)
+ 	if (ret < 0)
+ 		return ret;
+ 
++	if (drv_data->gpd_duo) {
++		value = min_t(unsigned short, value, GPD_DUO_MAX_VALUE);
++		/* Several percentages share a value, keep the current one if it still fits */
++		if (gpd_duo_percent_to_value(bl->props.brightness) == value)
++			value = bl->props.brightness;
++		else
++			value = gpd_duo_curve[value];
++		maxval = gpd_duo_curve[GPD_DUO_MAX_VALUE];
++	}
++
+ 	bl->props.brightness = value;
+ 	bl->props.max_brightness = maxval;
+ 	ret = value;
+@@ -362,6 +430,13 @@ static int ddcci_monitor_probe(struct ddcci_device *dev,
  	if (!drv_data->used_vcp)
  		goto err_free;
  
-+	drv_data->limit = USHRT_MAX;
-+	if (ddcci_monitor_is_gpd_duo(dev)) {
-+		drv_data->limit = GPD_DUO_MAX_BRIGHTNESS;
-+		dev_info(&dev->dev, "GPD Duo second screen, limiting brightness to %u\n",
-+			 drv_data->limit);
++	drv_data->gpd_duo = ddcci_monitor_is_gpd_duo(dev);
++	if (drv_data->gpd_duo) {
++		dev_info(&dev->dev, "GPD Duo second screen, adjusting brightness to match main screen\n");
++		brightness = gpd_duo_curve[min_t(unsigned short, brightness, GPD_DUO_MAX_VALUE)];
++		max_brightness = gpd_duo_curve[GPD_DUO_MAX_VALUE];
 +	}
 +
  	/* Create brightness device */
  	memset(&props, 0, sizeof(props));
  	props.type = BACKLIGHT_RAW;
--	props.max_brightness = max_brightness;
--	props.brightness = brightness;
-+	props.max_brightness = min(max_brightness, drv_data->limit);
-+	props.brightness = min(brightness, drv_data->limit);
- 	bl = devm_backlight_device_register(&dev->dev, dev_name(&dev->dev),
- 					    &dev->dev, drv_data,
- 					    &ddcci_backlight_ops, &props);

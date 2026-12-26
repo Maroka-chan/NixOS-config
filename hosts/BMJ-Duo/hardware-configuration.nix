@@ -8,7 +8,7 @@
   boot.initrd.kernelModules = [];
   boot.kernelModules = ["kvm-amd" "i2c-dev" "ddcci_backlight"];
   boot.extraModulePackages = [
-    # The second screen reports a maximum of 100, but is already at full brightness at 39
+    # Match the brightness curve of the second screen to the main screen
     (config.boot.kernelPackages.ddcci-driver.overrideAttrs (old: {
       patches = old.patches ++ [./ddcci-gpd-duo-brightness.patch];
     }))
