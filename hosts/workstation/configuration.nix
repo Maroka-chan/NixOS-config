@@ -127,9 +127,6 @@ in {
   configured.development.segger.enable = true;
 
   services.udev.extraRules = ''
-    # Expose the monitors as backlight devices, ddcci is not auto-detected since Linux 6.8
-    ACTION=="add", SUBSYSTEM=="i2c", KERNEL=="i2c-[0-9]*", ATTR{name}=="NVIDIA i2c adapter*", ATTR{new_device}="ddcci 0x37"
-
     # FTDI
     SUBSYSTEM=="usb", ATTR{idVendor}=="0403", ATTR{idProduct}=="6011", MODE="0666"
 
