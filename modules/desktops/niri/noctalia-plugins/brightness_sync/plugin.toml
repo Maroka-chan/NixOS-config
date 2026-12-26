@@ -1,0 +1,12 @@
+id = "alexbmj/brightness_sync"
+name = "Brightness Sync"
+version = "1.0.0"
+plugin_api = 26
+author = "alexbmj"
+license = "MIT"
+icon = "link"
+description = "Bar button that links the brightness of all screens."
+
+[[widget]]
+id = "toggle"
+entry = "toggle.luau"

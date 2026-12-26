@@ -150,7 +150,7 @@ in
               shadow = false;
               start = ["control-center" "tray" "privacy" "screen_recorder"];
               center = ["workspaces"];
-              end = ["network" "bluetooth" "volume" "notifications" "battery" "clock"];
+              end = ["network" "bluetooth" "volume" "brightness_sync" "notifications" "battery" "clock"];
             };
           };
 
@@ -162,6 +162,8 @@ in
             };
             privacy.hide_inactive = true;
             screen_recorder.type = "noctalia/screen_recorder:recorder";
+            # Links the brightness of all screens, hidden unless two of them have a brightness control.
+            brightness_sync.type = "alexbmj/brightness_sync:toggle";
             workspaces.show_labels = false;
             # Replaces the network-manager-vpn plugin.
             network.vpn_status = "both";
@@ -177,9 +179,15 @@ in
                 location = "${inputs.noctalia-plugins}";
                 enabled = true;
               }
+              {
+                name = "local";
+                kind = "path";
+                location = "${./noctalia-plugins}";
+                enabled = true;
+              }
             ];
             auto_update = "none";
-            enabled = ["noctalia/screen_recorder"];
+            enabled = ["noctalia/screen_recorder" "alexbmj/brightness_sync"];
           };
           plugin_settings."noctalia/screen_recorder" = {
             video_source = "portal";
