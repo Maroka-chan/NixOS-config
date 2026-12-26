@@ -146,6 +146,8 @@ in
         settings = {
           bar = {
             default = {
+              margin_ends = 0;
+              radius = 0;
               concave_edge_corners = false;
               shadow = false;
               start = ["control-center" "tray" "privacy" "screen_recorder"];
